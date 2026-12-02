@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PetKeep · AI 宠物健康助手（MVP 原型）</title>
+<style>
+:root{--bg:#F4F8F2;--card:#fff;--g:#7FB77E;--gd:#4E8D5A;--gl:#E9F3E7;--am:#E8A33D;--aml:#FBF0DD;--rd:#D9534F;--rdl:#FBE7E6;--tx:#26332B;--mu:#7C8A80;--ln:#E7EFE4;--sh:0 4px 16px rgba(78,141,90,.08)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:15px;line-height:1.55}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx);outline:none}
+h2{font-size:18px}h3{font-size:16px}h4{font-size:14px;margin:10px 0 2px;color:var(--gd)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.view{display:none;padding-bottom:140px;min-height:100vh}
+.view.on{display:block}
+body[data-v=home] .view.on{padding-bottom:270px}
+body[data-v=chat] .view.on{padding-bottom:230px}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:18px;margin-bottom:16px}
+.muted{color:var(--mu);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.wrapflex{flex-wrap:wrap}
+.btn{background:var(--gd);color:#fff;border-radius:16px;padding:12px 20px;font-weight:600;display:inline-block;text-align:center}
+.btn.sec{background:var(--gl);color:var(--gd)}
+.btn.red{background:var(--rd)}.btn.block{display:block;width:100%}
+.btn.disabled{opacity:.45}
+.chip{display:inline-block;background:var(--gl);color:var(--gd);border-radius:999px;padding:6px 14px;font-size:13px;margin:0 6px 6px 0;border:1px solid transparent}
+.chip.on{background:var(--gd);color:#fff}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid3 .card{margin-bottom:0}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.qcard{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:16px;text-align:left}
+.qcard .ic{width:44px;height:44px;border-radius:14px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:8px}
+.qcard b{display:block}.qcard span{font-size:12px;color:var(--mu)}
+@media(max-width:900px){.grid3{grid-template-columns:1fr 1fr}.quick{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.grid3{grid-template-columns:1fr}}
+/* splash */
+#splash{background:linear-gradient(160deg,#F4F8F2,#E3F0DF);display:none;align-items:center;justify-content:center;flex-direction:column;cursor:pointer}
+#splash.on{display:flex}
+.logo{width:104px;height:104px;border-radius:30px;background:linear-gradient(145deg,#8CC48B,#4E8D5A);display:flex;align-items:center;justify-content:center;font-size:54px;box-shadow:0 12px 30px rgba(78,141,90,.3);animation:pop .8s cubic-bezier(.2,1.4,.4,1) both}
+.s1,.s2{opacity:0;animation:up .6s ease forwards}
+.s1{font-size:30px;font-weight:700;color:var(--gd);margin-top:22px;animation-delay:.7s}
+.s2{color:var(--mu);animation-delay:1.1s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* onboarding */
+.ob{max-width:480px;margin:0 auto;padding:48px 20px}
+.ob h2{font-size:24px;margin-bottom:6px}
+.field{margin:18px 0 0}.field label{display:block;font-size:13px;color:var(--mu);margin-bottom:6px}
+.field input,.field select{width:100%;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
+.seg{display:flex;gap:10px}.seg button{flex:1;background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:12px;font-size:16px}
+.seg button.on{border-color:var(--g);background:var(--gl);color:var(--gd);font-weight:600}
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.top .l,.top .r{display:flex;align-items:center;gap:6px}
+.ib{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.ib:active{background:var(--gl)}
+.brand{font-weight:700;font-size:18px;color:var(--gd)}
+.hello{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.avatar{width:56px;height:56px;border-radius:20px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:30px;flex:none}
+.bubble{background:#fff;border-radius:6px 18px 18px 18px;padding:10px 14px;box-shadow:var(--sh)}
+.bubble b{color:var(--gd)}
+/* health card */
+.hcard{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+.ring{position:relative;display:inline-block}
+.ring svg{display:block}
+.ring .rl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.ring .rl b{font-size:22px}.ring .rl small{color:var(--mu);font-size:11px}
+.rem{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}
+.rem input{width:20px;height:20px;accent-color:var(--gd)}
+.rem.done span{text-decoration:line-through;color:var(--mu)}
+.qa{background:var(--gl);border-radius:18px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.more{display:block;margin:8px auto 0;color:var(--gd);font-size:13px}
+/* dock */
+.dock{display:none;position:fixed;left:0;right:0;bottom:62px;z-index:20;padding:8px 16px 10px;background:linear-gradient(transparent,var(--bg) 22%)}
+body[data-v=home] .dock,body[data-v=chat] .dock{display:block}
+.dock-in{max-width:1120px;margin:0 auto}
+.tools{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
+.tools button{flex:none;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:var(--sh)}
+.inbox{background:#fff;border-radius:26px;box-shadow:0 6px 24px rgba(78,141,90,.18);padding:10px 12px;display:flex;align-items:center;gap:6px;border:1px solid var(--ln)}
+.inbox input{flex:1;border:0;padding:10px 6px;min-width:0;font-size:15px}
+.sendb{background:var(--gd);color:#fff;border-radius:50%;width:38px;height:38px;flex:none}
+/* nav */
+.nav{position:fixed;left:0;right:0;bottom:0;height:62px;background:#fff;border-top:1px solid var(--ln);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+.nav-in{max-width:1120px;margin:0 auto;display:flex;height:100%}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--mu);gap:2px}
+.nav button i{font-style:normal;font-size:20px}
+.nav button.on{color:var(--gd);font-weight:700}
+body[data-v=splash] .nav,body[data-v=onboarding] .nav{display:none}
+/* sub header */
+.sub{display:flex;align-items:center;gap:8px;padding:14px 0;position:sticky;top:0;background:var(--bg);z-index:10}
+.sub h2{flex:1}
+/* chat */
+.msg{margin:12px 0;display:flex}
+.msg.u{justify-content:flex-end}
+.ub{background:#D8EBD5;border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:80%}
+.ai{max-width:760px}.who{font-size:12px;color:var(--mu);margin:0 0 4px 4px}
+.ai-b{background:#fff;border:1px solid var(--ln);border-radius:4px 18px 18px 18px;padding:14px}
+.ctx{background:var(--gl);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--gd);margin-bottom:8px}
+.refs{font-size:13px;margin-bottom:6px}.refs summary{cursor:pointer;color:var(--gd)}.refs li{margin:4px 0 0 18px;color:var(--mu)}
+.done{font-size:13px;margin-bottom:4px}
+.tag{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:6px}
+.tag.green{background:var(--gl);color:var(--gd)}.tag.amber{background:var(--aml);color:#B87A14}.tag.red{background:var(--rdl);color:var(--rd)}
+.caps{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+.caps button{background:var(--gl);color:var(--gd);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}
+.fu button{display:block;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:8px 12px;margin-top:6px;text-align:left;font-size:13px}
+.disc{font-size:11px;color:var(--mu);margin-top:10px}
+.symchips{margin:8px 0}
+.empty{text-align:center;color:var(--mu);padding:40px 0}
+/* checklist */
+.prog{height:6px;background:var(--ln);border-radius:6px;overflow:hidden;margin-bottom:14px}.prog i{display:block;height:100%;background:var(--g);width:0;transition:.3s}
+.qt{font-weight:600;margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1.5px solid var(--ln);border-radius:12px;padding:8px 14px;background:#fff}
+.opt.on{border-color:var(--g);background:var(--gl);color:var(--gd);font-weight:600}
+/* result */
+.rescard{border-radius:24px;padding:22px;margin-bottom:16px}
+.rescard.green{background:var(--gl);border:1.5px solid var(--g)}
+.rescard.amber{background:var(--aml);border:1.5px solid var(--am)}
+.rescard.red{background:var(--rdl);border:1.5px solid var(--rd)}
+.rescard h2{font-size:24px}
+.steps li{margin:6px 0 6px 20px}
+.sw{position:relative;width:46px;height:26px;display:inline-block}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#cfd8cc;border-radius:26px;transition:.2s}
+.sw span:before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--gd)}.sw input:checked+span:before{transform:translateX(20px)}
+/* record */
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.metric{background:var(--gl);border-radius:16px;padding:12px;text-align:center}
+.metric b{display:block;font-size:18px}.metric small{color:var(--mu);font-size:12px}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr)}.hcard{grid-template-columns:1fr}}
+.form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:600px){.form{grid-template-columns:1fr 1fr}}
+.form input,.form select,.ql input{width:100%;border:1px solid var(--ln);border-radius:12px;padding:10px;background:#fff}
+.ql{display:flex;gap:8px}
+.tl{border-left:3px solid var(--g);margin-left:6px;padding-left:14px}
+.tl .it{margin-bottom:14px;position:relative}
+.tl .it:before{content:"";position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--g)}
+.tl .it small{color:var(--mu)}
+.wallet{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:600px){.wallet{grid-template-columns:1fr 1fr}}
+.wc{border:1.5px dashed var(--g);border-radius:16px;padding:14px;text-align:center;background:#fff}
+.qr{width:90px;height:90px;border:6px solid #fff;outline:1px solid var(--ln);background:
+repeating-linear-gradient(90deg,var(--tx) 0 6px,#fff 6px 12px),repeating-linear-gradient(0deg,var(--tx) 0 6px,#fff 6px 12px);background-blend-mode:difference}
+.med{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--ln);gap:8px}
+.med .st{font-size:12px;color:var(--gd)}
+.sm{padding:6px 12px;border-radius:10px;font-size:13px;background:var(--gl);color:var(--gd)}
+.cal{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
+.cal em{font-style:normal;font-size:12px;background:var(--gl);color:var(--gd);border-radius:8px;padding:2px 8px}
+/* service */
+.vet{display:flex;gap:14px;align-items:center}
+.vav{width:72px;height:72px;border-radius:50%;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:38px}
+.lic{display:inline-block;background:var(--gl);color:var(--gd);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--g);display:inline-block;animation:pl 1.4s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(127,183,126,.7)}100%{box-shadow:0 0 0 12px rgba(127,183,126,0)}}
+.ready{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ready div{background:var(--gl);border-radius:14px;padding:12px;text-align:center}
+.warn{background:var(--aml);color:#8A5A0B;border-radius:16px;padding:12px 14px;font-size:13px}
+/* collar */
+.rings{display:flex;justify-content:space-around;flex-wrap:wrap;gap:12px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:140px}
+.bars div{flex:1;text-align:center;font-size:12px;color:var(--mu);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.bars i{display:block;background:linear-gradient(var(--g),var(--gd));border-radius:8px 8px 4px 4px}
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.plans{grid-template-columns:1fr}}
+.plan{border:1px solid var(--ln);border-radius:16px;padding:14px;background:#fff}.plan b{display:block;font-size:17px;color:var(--gd)}
+/* sheet + toast */
+#sheet{display:none;position:fixed;inset:0;background:rgba(38,51,43,.45);z-index:60;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+.sheet-in{background:#fff;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:560px;max-height:80vh;overflow:auto}
+@media(min-width:700px){#sheet{align-items:center}.sheet-in{border-radius:24px}}
+.sheet-in .li{display:block;width:100%;text-align:left;padding:12px 4px;border-top:1px solid var(--ln)}
+#toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-80px);background:var(--tx);color:#fff;border-radius:14px;padding:10px 18px;z-index:80;transition:.3s;max-width:90vw;font-size:14px}
+#toast.on{transform:translate(-50%,0)}
+</style>
+</head>
+<body data-v="splash">
+
+<!-- ===================== #splash 开屏 ===================== -->
+<section id="splash" class="view on">
+  <div class="logo">🐾</div>
+  <div class="s1">PetKeep</div>
+  <div class="s2">你的宠物健康小助手</div>
+</section>
+
+<!-- ===================== #onboarding 新用户引导 ===================== -->
+<section id="onboarding" class="view">
+  <div class="ob">
+    <h2>先认识一下你的宝贝</h2>
+    <p class="muted">只需要几个基础信息，后续健康记录会更准确</p>
+    <div class="field"><label>宠物类型</label>
+      <div class="seg" id="ob-type"><button data-t="cat" class="on">🐱 猫</button><button data-t="dog">🐶 狗</button></div></div>
+    <div class="field"><label>名字</label><input id="ob-name" placeholder="例如：年糕"></div>
+    <div class="field"><label>年龄（岁）</label><input id="ob-age" type="number" min="0" step="0.5" placeholder="例如：2"></div>
+    <div class="field"><label>体重（kg）</label><input id="ob-w" type="number" min="0" step="0.1" placeholder="例如：4.6"></div>
+    <div class="field"><label>疫苗情况</label>
+      <select id="ob-vac"><option value="">请选择</option><option>已完成基础疫苗</option><option>部分接种中</option><option>未接种或不清楚</option></select></div>
+    <button class="btn block" style="margin-top:26px" data-act="finishOnb">进入健康助手</button>
+  </div>
+</section>
+
+<!-- ===================== #home 首页 ===================== -->
+<section id="home" class="view">
+  <div class="wrap">
+    <div class="top">
+      <div class="l"><button class="ib" data-act="menu">☰</button><span class="brand">PetKeep</span></div>
+      <div class="r"><button class="ib" data-act="agent">🤖</button><button class="ib" data-go="mine">🔒</button><button class="ib" data-act="more">⋯</button></div>
+    </div>
+    <div class="hello"><div class="avatar" id="h-av">🐱</div><div class="bubble"><b>Hi～</b> <span id="h-msg"></span></div></div>
+
+    <div class="quick">
+      <button class="qcard" data-go="chat"><div class="ic">💬</div><b>症状问答</b><span>文字/拍照描述症状，获取参考判断</span></button>
+      <button class="qcard" data-go="check"><div class="ic">📋</div><b>AI 诊室</b><span>12 题结构化自查，点选项作答</span></button>
+      <button class="qcard" data-act="photo"><div class="ic">📷</div><b>拍照自查</b><span>上传患处、皮肤、耳朵、眼睛照片</span></button>
+      <button class="qcard" data-go="service"><div class="ic">🩺</div><b>兽医服务</b><span>在线对话、电话、视频咨询（模拟）</span></button>
+    </div>
+
+    <div class="card">
+      <div class="between row"><h3>我的宠物健康</h3><span class="muted">示例数据</span></div>
+      <div class="hcard" style="margin-top:10px">
+        <div class="row" style="justify-content:center;gap:18px"><div id="h-ring"></div>
+          <div><b>健康分 78</b><div class="muted">整体平稳，建议继续记录</div></div></div>
+        <div><div class="muted">近 7 天趋势</div><div id="h-trend"></div></div>
+      </div>
+      <div id="h-rem" style="margin-top:12px"></div>
+      <button class="more" data-act="moreRem" id="h-more">展开更多 ▾</button>
+      <div class="qa"><div><b>猫咪今天软便要不要紧？</b><div class="muted">常见症状问题 · 点击查看参考回答</div></div>
+        <div class="row"><button class="sm" data-q="猫咪今天软便要不要紧？">提问</button><button class="sm" data-act="photo">📷 拍照</button></div></div>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><h3>📒 健康档案</h3><div style="margin-top:10px" id="m-arch"></div>
+        <button class="btn sec" style="margin-top:12px" data-go="record">查看档案</button></div>
+      <div class="card"><div class="between row"><h3>🩺 兽医服务</h3><span class="tag green">免费模拟</span></div>
+        <p class="muted" style="margin:10px 0">在线对话 / 电话 / 视频</p>
+        <div class="row wrapflex"><span class="chip">💬 在线对话</span><span class="chip">📞 电话</span><span class="chip">🎥 视频</span></div>
+        <button class="btn sec" data-go="service">进入兽医服务</button></div>
+      <div class="card"><h3>📿 智能项圈</h3><div class="rings" id="m-col" style="margin:8px 0"></div>
+        <div class="muted">体温 38.6℃ · 定位 家中·安全区域</div>
+        <button class="btn sec" style="margin-top:12px" data-go="collar">查看项圈</button></div>
+      <div class="card"><h3>✨ 更多功能</h3>
+        <div style="margin-top:10px">
+          <button class="chip" data-toast="健康知识库：占位，MVP 暂未开放">📚 健康知识库</button>
+          <button class="chip" data-toast="急诊指引：占位，MVP 暂未开放">🚑 急诊指引</button>
+          <button class="chip" data-toast="异常提醒：占位，MVP 暂未开放">🔔 异常提醒</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== #chat 对话页 ===================== -->
+<section id="chat" class="view">
+  <div class="wrap" style="max-width:860px">
+    <div class="sub"><button class="ib" data-go="home">←</button><h2>症状问答</h2></div>
+    <div class="symchips">
+      <button class="chip" data-fill="呕吐">呕吐</button><button class="chip" data-fill="软便/腹泻">软便/腹泻</button>
+      <button class="chip" data-fill="皮肤瘙痒">皮肤瘙痒</button><button class="chip" data-fill="跛脚">跛脚</button>
+      <button class="chip" data-fill="不吃东西">不吃东西</button><button class="chip" data-fill="精神差">精神差</button>
+    </div>
+    <div class="empty" id="c-empty">点击上方症状，或在下方输入框描述情况</div>
+    <div id="msgs"></div>
+  </div>
+</section>
+
+<!-- ===================== #check AI 诊室 12 题 ===================== -->
+<section id="check" class="view">
+  <div class="wrap" style="max-width:760px">
+    <div class="sub"><button class="ib" data-go="home">←</button><h2>症状自查</h2></div>
+    <p class="muted" style="margin:-6px 0 12px">选择最符合的一项，约 1 分钟完成</p>
+    <div class="prog"><i id="ck-prog"></i></div>
+    <div id="ck-list"></div>
+    <button class="btn block disabled" id="ck-submit" data-act="submitCheck">查看参考结果</button>
+  </div>
+</section>
+
+<!-- ===================== #result 风险结果页 ===================== -->
+<section id="result" class="view">
+  <div class="wrap" style="max-width:760px">
+    <div class="sub"><button class="ib" data-go="check">←</button><h2>参考结果</h2></div>
+    <div id="res-body"></div>
+  </div>
+</section>
+
+<!-- ===================== #record 档案与健康钱包 ===================== -->
+<section id="record" class="view">
+  <div class="wrap">
+    <div class="sub"><h2>健康档案</h2><div id="rc-pets"></div></div>
+
+    <div class="card"><h3>健康指标</h3><div class="metrics" id="rc-metrics" style="margin-top:10px"></div></div>
+
+    <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:16px">
+      <div class="card"><h3>⚡ 快速记录</h3><p class="muted" style="margin:6px 0 10px">用一句话记录，自动生成日记条目</p>
+        <div class="ql"><input id="ql" placeholder="记一条：今天吃得比平时少，遛弯 25 分钟"><button class="btn" data-act="quickLog">发送</button></div>
+        <div id="ql-follow" style="margin-top:10px"></div></div>
+      <div class="card"><h3>✍️ 手动记录</h3>
+        <div class="form" style="margin-top:10px">
+          <input id="f-w" type="number" step="0.1" placeholder="体重 kg"><input id="f-t" type="number" step="0.1" placeholder="体温 ℃">
+          <select id="f-a"><option>食欲正常</option><option>食欲减少</option><option>拒食</option></select>
+          <select id="f-s"><option>便便正常</option><option>软便</option><option>腹泻</option><option>便秘</option></select></div>
+        <button class="btn block" style="margin-top:10px" data-act="manualSave">保存记录</button></div>
+    </div>
+
+    <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:16px">
+      <div class="card" id="meds"><h3>💊 用药计划</h3><div id="rc-meds" style="margin-top:8px"></div>
+        <h4>用药历史</h4><div id="rc-medlog" class="muted">暂无</div></div>
+      <div class="card"><h3>🗓️ 护理日历</h3><div id="rc-cal" style="margin-top:6px"></div></div>
+    </div>
+
+    <div class="card"><h3>👛 健康钱包</h3>
+      <div class="wallet" style="margin-top:10px">
+        <button class="wc" data-act="up" data-n="疫苗记录">💉<br>疫苗记录<br><small class="muted">上传照片/PDF</small></button>
+        <button class="wc" data-act="up" data-n="就诊账单">🧾<br>就诊账单<br><small class="muted">上传照片/PDF</small></button>
+        <button class="wc" data-act="up" data-n="用药">💊<br>用药<br><small class="muted">上传照片/PDF</small></button>
+        <button class="wc" data-act="up" data-n="化验结果">🧪<br>化验结果<br><small class="muted">上传照片/PDF</small></button>
+        <button class="wc" data-act="up" data-n="保险信息">🛡️<br>保险信息<br><small class="muted">上传照片/PDF</small></button>
+        <div class="wc"><div class="qr" style="margin:0 auto 6px"></div><small class="muted">宠物数字 ID（占位）</small></div>
+      </div></div>
+
+    <div class="card"><div class="between row"><h3>📄 就诊报告汇总</h3><button class="btn" data-act="report">生成给兽医的健康报告</button></div></div>
+    <div class="card"><h3>🕒 历史时间线</h3><div class="tl" id="rc-tl" style="margin-top:12px"></div></div>
+  </div>
+</section>
+
+<!-- ===================== #service 兽医服务 ===================== -->
+<section id="service" class="view">
+  <div class="wrap" style="max-width:760px">
+    <div class="sub"><button class="ib" data-go="home">←</button><h2>兽医服务</h2></div>
+    <div class="card">
+      <div class="vet"><div class="vav">👩‍⚕️</div>
+        <div><h3>李医生 <small class="muted">（示例资料）</small></h3>
+          <span class="lic">持证兽医 · 执业编号示例 110XXXXXX</span>
+          <div class="muted" style="margin-top:4px">擅长方向：消化道、皮肤、日常护理咨询</div></div></div>
+    </div>
+    <div class="card">
+      <div class="row"><span class="pulse"></span><b>排队等待接通…</b><span class="muted">（模拟连接中）</span></div>
+      <div class="ready" style="margin-top:12px"><div>💬<br>在线对话<br><small class="muted">就绪</small></div><div>📞<br>电话<br><small class="muted">就绪</small></div><div>🎥<br>视频<br><small class="muted">就绪</small></div></div>
+      <p class="muted" style="margin-top:12px">服务承诺：服务时段内 30 分钟内回复（SLA，占位）</p>
+      <button class="btn block" style="margin-top:12px" data-toast="为 MVP 模拟流程，不发起真实通话">发起视频问诊（模拟）</button>
+      <button class="btn sec block" style="margin-top:10px" data-go="home">取消咨询</button>
+      <button class="more" data-act="plans">查看套餐价格（静态展示）</button>
+    </div>
+    <div class="warn">线上咨询仅为健康参考，不替代急诊与持证兽医面诊。</div>
+  </div>
+</section>
+
+<!-- ===================== #collar 智能项圈 ===================== -->
+<section id="collar" class="view">
+  <div class="wrap" style="max-width:860px">
+    <div class="sub"><button class="ib" data-go="home">←</button><h2>智能项圈</h2></div>
+    <div class="card"><div class="rings" id="co-rings"></div></div>
+    <div class="card"><div class="metrics" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+      <div class="metric"><b>38.6℃</b><small>体温</small></div><div class="metric"><b>112 次/分</b><small>心率参考</small></div>
+      <div class="metric"><b>家中</b><small>安全区域</small></div><div class="metric"><b>86%</b><small>电量</small></div></div></div>
+    <div class="card"><h3>近 7 天活动量</h3>
+      <div class="bars" style="margin-top:14px">
+        <div><i style="height:60%"></i>一</div><div><i style="height:80%"></i>二</div><div><i style="height:45%"></i>三</div>
+        <div><i style="height:70%"></i>四</div><div><i style="height:88%"></i>五</div><div><i style="height:66%"></i>六</div><div><i style="height:78%"></i>日</div></div></div>
+    <button class="btn block" data-act="syncCollar">同步数据到健康档案</button>
+  </div>
+</section>
+
+<!-- ===================== #mine 我的 ===================== -->
+<section id="mine" class="view">
+  <div class="wrap" style="max-width:860px">
+    <div class="sub"><h2>我的</h2></div>
+    <div class="card"><div class="row"><div class="avatar" id="mi-av">🐱</div><div id="mi-info"></div></div></div>
+    <div class="card">
+      <button class="li row between" style="width:100%;padding:10px 0" data-act="privacy"><span>🔒 隐私与数据（可导出/删除记录）</span><span>›</span></button>
+      <button class="li row between" style="width:100%;padding:10px 0;border-top:1px solid var(--ln)" data-act="disc"><span>📃 免责说明</span><span>›</span></button>
+      <button class="li row between" style="width:100%;padding:10px 0;border-top:1px solid var(--ln)" data-act="settings"><span>⚙️ 设置</span><span>›</span></button>
+    </div>
+    <div class="card"><h3>套餐（静态展示，不含真实支付）</h3><div id="mi-plans" style="margin-top:10px"></div></div>
+  </div>
+</section>
+
+<!-- ===================== 底部输入区 dock（首页 / 对话页共用） ===================== -->
+<div class="dock"><div class="dock-in">
+  <div class="tools">
+    <button data-go="service">🩺 找兽医</button><button data-act="medsGo">💊 用药记录</button>
+    <button data-act="photoReport">🧾 拍报告</button><button data-act="photo">📷 拍患处</button></div>
+  <div class="inbox">
+    <button class="ib" data-act="voice">🎙️</button>
+    <input id="q-in" placeholder="有什么宠物健康问题想问我">
+    <button class="ib" data-act="plus">＋</button><button class="ib" data-act="photo">📷</button>
+    <button class="sendb" data-act="send">↑</button></div>
+</div></div>
+
+<!-- ===================== 底部 Tab ===================== -->
+<nav class="nav"><div class="nav-in">
+  <button data-go="home"><i>🏠</i>首页</button><button data-go="record"><i>📒</i>档案</button>
+  <button data-go="collar"><i>📿</i>项圈</button><button data-go="mine"><i>🙂</i>我的</button></div></nav>
+
+<div id="sheet"><div class="sheet-in" id="sheet-in"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ===================== 状态 State（所有数据均为 Mock，后续可替换为接口） ===================== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S={type:'cat',pet:{type:'cat',name:'年糕',age:'2',weight:'4.6',vac:'已完成基础疫苗'},risk:null,ans:{},cur:0,rec:[[],[]],
+ meds:[{n:'益生菌',d:'1 包',t:'08:00',s:null},{n:'肠道调理药（示例）',d:'半片',t:'20:00',s:null}],medLog:[],remind24:false,remOpen:false,
+ rem:[{t:'💉 疫苗将于 12 月 20 日到期',d:false},{t:'💊 今日用药打卡：益生菌 08:00',d:false},{t:'🩺 复诊预约：12 月 6 日 15:00',d:false}],
+ remMore:[{t:'🪮 本周美容预约（示例）',d:false},{t:'🐛 体内驱虫提醒（示例）',d:false}]};
+const AV=()=>S.pet.type==='dog'?'🐶':'🐱';
+function seed(){const w=parseFloat(S.pet.weight)||4.6;
+ S.rec[0]=[{label:'今天 08:10',w:w,temp:38.5,app:'正常',stool:'正常',act:'遛弯 25 分钟',note:'精神不错'},
+  {label:'昨天 20:30',w:w,temp:38.6,app:'正常',stool:'软便',act:'遛弯 20 分钟',note:'晚间排软便一次'},
+  {label:'12 月 1 日',w:+(w+0.1).toFixed(1),temp:38.4,app:'正常',stool:'正常',act:'遛弯 30 分钟',note:'状态稳定'},
+  {label:'11 月 30 日',w:w,temp:38.7,app:'减少',stool:'正常',act:'遛弯 15 分钟',note:'进食略少'}];
+ S.rec[1]=[{label:'今天 07:50',w:11.2,temp:38.4,app:'正常',stool:'正常',act:'遛弯 40 分钟',note:'示例宠物记录'},
+  {label:'昨天 19:00',w:11.2,temp:38.5,app:'正常',stool:'正常',act:'遛弯 35 分钟',note:'示例宠物记录'}];}
+seed();
+
+/* ===================== 工具 Utils ===================== */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
+function sheet(title,html){$('#sheet-in').innerHTML=`<div class="between row" style="margin-bottom:8px"><h3>${title}</h3><button class="ib" data-act="closeSheet">✕</button></div>${html}`;$('#sheet').classList.add('on')}
+function closeSheet(){$('#sheet').classList.remove('on')}
+function ring(p,c,size,label,sub){const r=size/2-8,C=2*Math.PI*r,h=size/2;
+ return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="#E9F3E7" stroke-width="8"/><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 ${h} ${h})"/></svg><div class="rl"><b>${label}</b><small>${sub}</small></div></div>`}
+function fmt(r){if(r.ts){const d=Date.now()-r.ts;return d<60000?'刚刚':new Date(r.ts).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}return r.label}
+function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.dataset.v=id;
+ $$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+ ({home:renderHome,record:renderRecord,collar:renderCollar,mine:renderMine,result:renderResult,check:renderCheck})[id]?.();window.scrollTo(0,0)}
+
+/* ===================== 风险规则 Mock ===================== */
+const RED=['便血','反复呕吐','无法站立','站不起来','呼吸急促','张口呼吸','外伤出血','大量出血','萎靡','嗜睡'];
+const AMB=['持续','超过','1天以上','一天以上','两天','2天','3天','软便','腹泻','拉稀','瘙痒','脱毛','跛','拒食','不吃','偏热','发热','呕吐','食欲下降'];
+function riskText(t){if(RED.some(k=>t.includes(k)))return'red';if(AMB.some(k=>t.includes(k)))return'amber';return'green'}
+const Q=[['持续时间',['几小时','1 天','2–3 天','超过 3 天']],['食欲',['正常','减少','拒食']],['饮水',['正常','增多','减少','不喝']],
+ ['便便',['正常','软便','腹泻','便血','便秘']],['呕吐',['无','偶尔一次','反复呕吐']],['精神',['活泼','慵懒','萎靡','嗜睡']],
+ ['睡眠',['正常','明显增多','异常不安']],['体温手感',['正常','偏热','偏凉']],['走路',['正常','轻微跛行','明显跛行','无法站立']],
+ ['皮肤瘙痒',['无','挠抓','脱毛','红肿']],['呼吸',['平稳','急促','张口呼吸']],['外伤出血',['无','有']]];
+function riskAns(a){const g=i=>Q[i][1][a[i]];
+ if(g(3)==='便血'||g(4)==='反复呕吐'||g(8)==='无法站立'||g(10)!=='平稳'||g(11)==='有'||g(5)==='萎靡')return'red';
+ if(g(5)==='嗜睡'&&g(0)!=='几小时')return'red';
+ if(g(7)==='偏凉'&&g(5)==='嗜睡')return'red';
+ const ab=[a[1]>0,a[2]>0,a[3]>0,a[4]>0,a[5]>0,a[6]>0,a[7]>0,a[8]>0,a[9]>0].filter(Boolean).length;
+ if(g(8)!=='正常'||['脱毛','红肿'].includes(g(9))||g(1)==='拒食'||g(2)==='不喝'||g(3)==='腹泻'||g(7)!=='正常')return'amber';
+ if(a[0]>=2&&ab>=1)return'amber';if(ab>=3)return'amber';return'green'}
+
+/* ===================== #home ===================== */
+function renderHome(){const h=new Date().getHours(),g=h<11?'早上好':h<18?'下午好':'晚上好';
+ $('#h-av').textContent=AV();$('#h-msg').innerHTML=`${g}，今天<b>${S.pet.name}</b>状态怎么样？`;
+ $('#h-ring').innerHTML=ring(78,'#7FB77E',110,'78','健康分');
+ const pts=[70,72,75,74,80,76,78],xs=pts.map((v,i)=>`${i*30+10},${60-(v-60)*2.2}`).join(' ');
+ $('#h-trend').innerHTML=`<svg viewBox="0 0 200 70" width="100%" height="80"><polyline fill="none" stroke="#4E8D5A" stroke-width="3" stroke-linejoin="round" points="${xs}"/>${pts.map((v,i)=>`<circle cx="${i*30+10}" cy="${60-(v-60)*2.2}" r="3.5" fill="#7FB77E"/>`).join('')}</svg>`;
+ const list=S.rem.concat(S.remOpen?S.remMore:[]);
+ $('#h-rem').innerHTML=list.map((r,i)=>`<label class="rem ${r.d?'done':''}"><input type="checkbox" ${r.d?'checked':''} data-act="tick" data-i="${i}"><span>${r.t}</span></label>`).join('');
+ $('#h-more').textContent=S.remOpen?'收起 ▴':'展开更多 ▾';
+ const rc=S.rec[0],avg=(rc.reduce((s,r)=>s+r.temp,0)/rc.length).toFixed(1);
+ $('#m-arch').innerHTML=`<div class="row between"><span class="muted">本周记录次数</span><b>${rc.length} 次</b></div><div class="row between"><span class="muted">体温均值</span><b>${avg}℃</b></div><div class="row between"><span class="muted">最近记录</span><b>${fmt(rc[0])}</b></div>`;
+ $('#m-col').innerHTML=ring(72,'#7FB77E',84,'72%','活动')+ring(85,'#4E8D5A',84,'85%','睡眠')}
+
+/* ===================== #chat ===================== */
+const CASES={green:['猫咪偶发软便 1 天，精神食欲正常的居家观察记录（示例）','饮食更换后的短暂肠胃波动病例（示例）'],
+ amber:['持续 2 天食欲下降伴软便的门诊病例（示例）','瘙痒加重伴局部脱毛的皮肤门诊病例（示例）','轻微跛行 1 天的骨关节检查病例（示例）'],
+ red:['反复呕吐伴精神萎靡的急诊病例（示例）','呼吸急促的急诊处置病例（示例）','便血伴无法站立的急诊病例（示例）']};
+function chatBody(r,n){return {
+ green:{u:`根据你的描述，${n}目前的表现较轻，精神和进食若保持正常，可先居家观察。`,p:'可能与饮食变化、轻微肠胃波动或环境刺激有关。以上仅为参考方向。',h:'保持饮水；少量多餐、饮食清淡；记录排便、进食和精神；暂不新增零食。',m:'若症状持续超过 24 小时，或出现精神变差、反复呕吐，建议尽快就医。'},
+ amber:{u:`你描述的情况需要留意，${n}的症状可能已持续一段时间或有加重迹象。`,p:'可能与肠胃功能紊乱、皮肤问题或轻度不适有关，需要兽医进一步检查才能判断。',h:'观察期间保证饮水；整理症状开始时间、进食和排便记录；拍摄患处照片备用。',m:'建议 24 小时内联系兽医或预约门诊。'},
+ red:{u:`你描述的症状可能属于较高风险情况。`,p:'此类表现可能与急性问题有关，线上无法判断原因。',h:'保持环境安静与保暖；暂不强行喂食喂药；准备既往病历。',m:'建议立刻前往最近的宠物急诊，并联系急诊电话 400-000-0000（示例号码）。'}}[r]}
+function aiHTML(r){const n=S.pet.name,c=chatBody(r,n),T=RES[r],fu={green:['需要多久回访观察？','饮食上要注意什么？','什么情况要马上就医？'],amber:['就诊前需要准备什么？','可以先喂益生菌吗？','需要做哪些检查？']}[r]||['最近的急诊怎么联系？','路上要注意什么？'];
+ return `<div class="msg"><div class="ai"><div class="who">PetKeep 助手 · 模拟回复</div><div class="ai-b">
+ <div class="ctx">📋 本次回答结合 ${n} 的健康档案</div>
+ <details class="refs"><summary>参考病例 ${CASES[r].length} 篇（点击展开）</summary><ul>${CASES[r].map(x=>`<li>${x}</li>`).join('')}</ul></details>
+ <div class="done">✅ 已完成健康分析<span class="tag ${r}">${T.ico} ${T.t}</span></div>
+ <h4>症状理解</h4><p>${c.u}</p><h4>可能方向</h4><p>${c.p}</p><h4>居家护理建议</h4><p>${c.h}</p><h4>就医提醒</h4><p>${c.m}</p>
+ <div class="caps"><button data-act="followup">智能追问</button><button data-act="goal">养护小目标</button><button data-go="check">AI 诊室</button><button data-go="service">兽医服务</button>${r==='red'?'<button data-toast="示例号码 400-000-0000，不发起真实通话">📞 急诊电话</button>':''}<button data-go="result">查看风险结果</button></div>
+ <div class="fu">${fu.map(q=>`<button data-q="${q}">${q}</button>`).join('')}</div>
+ <div class="disc">AI 输出仅为健康参考，不等于医疗诊断。</div></div></div></div>`}
+function addMsg(h){$('#msgs').insertAdjacentHTML('beforeend',h);$('#c-empty').style.display='none';setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),50)}
+function askChat(text,label,keep){show('chat');addMsg(`<div class="msg u"><div class="ub">${label||text}</div></div>`);
+ const r=keep&&S.risk?S.risk:riskText(text);S.risk=r;
+ addMsg('<div class="msg" id="typing"><div class="ai"><div class="who">PetKeep 助手 · 模拟回复</div><div class="ai-b muted">正在分析健康档案…</div></div></div>');
+ setTimeout(()=>{$('#typing')?.remove();addMsg(aiHTML(r))},700)}
+function sendDock(){const i=$('#q-in'),t=i.value.trim();if(!t){toast('请先输入问题，或点选上方症状');return}i.value='';askChat(t)}
+
+/* ===================== #check ===================== */
+function renderCheck(){$('#ck-list').innerHTML=Q.map((q,i)=>`<div class="card"><div class="qt">${i+1}. ${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<button class="opt ${S.ans[i]===j?'on':''}" data-act="pick" data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div></div>`).join('');updProg()}
+function updProg(){const n=Object.keys(S.ans).length;$('#ck-prog').style.width=n/12*100+'%';$('#ck-submit').classList.toggle('disabled',n<12)}
+
+/* ===================== #result ===================== */
+const RES={
+ green:{ico:'🟢',t:'居家护理',s:'目前更适合居家观察',steps:['保证饮水，饮食清淡、少量多餐','每 6 小时记录一次精神、进食和排便','避免新增零食与刺激性食物','症状加重或持续，改为联系兽医'],cases:['偶尔软便一天，食欲精神正常','轻微瘙痒，无脱毛','短暂精神略差，进食正常']},
+ amber:{ico:'🟠',t:'24 小时内看兽医',s:'建议 24 小时内联系兽医或预约门诊',steps:['24 小时内联系兽医或预约门诊','整理症状开始时间、进食和排便记录','拍摄患处、粪便照片备用','症状加重时改为前往急诊'],cases:['持续两天食欲下降、软便、体温略高','轻微跛行一天，无外伤','瘙痒加重伴局部脱毛']},
+ red:{ico:'🔴',t:'立刻急诊',s:'建议立刻联系急诊并尽快前往',steps:['立刻联系最近的宠物急诊（示例电话 400-000-0000）','途中保持安静与保暖，不强行喂食喂药','携带既往病历与用药记录','不要等待线上回复，优先就医'],cases:['反复呕吐、精神萎靡、呼吸急促','便血且无法站立','体温明显偏低并持续嗜睡']}};
+function renderResult(){const r=S.risk||'green',T=RES[r];
+ $('#res-body').innerHTML=`<div class="rescard ${r}"><div style="font-size:38px">${T.ico}</div><h2>${T.t}</h2><p>${T.s}。以下为参考，不等于医疗诊断。</p></div>
+ ${r==='red'?`<div class="card" style="border:1.5px solid var(--rd)"><b style="color:var(--rd)">请优先联系急诊</b><p class="muted">急诊示例电话：<b>400-000-0000</b></p><button class="btn red block" style="margin-top:8px" data-toast="示例号码，不发起真实通话">📞 联系急诊（示例）</button></div>`:''}
+ <div class="card"><h3>下一步动作</h3><ul class="steps" style="margin-top:6px">${T.steps.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+ <div class="card"><h3>同档示例病例</h3><ul class="steps" style="margin-top:6px">${T.cases.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+ <div class="card row between"><div><b>24 小时后回访提醒</b><div class="muted">占位功能，仅保存在本页</div></div><label class="sw"><input type="checkbox" ${S.remind24?'checked':''} data-act="remind"><span></span></label></div>
+ <button class="btn block" data-go="service">预约兽医咨询</button>
+ <button class="btn sec block" style="margin-top:10px" data-go="check">重新自查</button>
+ <p class="disc" style="margin-top:12px">AI 输出仅为健康参考，不等于医疗诊断。急诊示例电话 400-000-0000。</p>`}
+
+/* ===================== #record ===================== */
+function renderRecord(){const P=[S.pet.name,'麦芽（示例）'],rc=S.rec[S.cur],l=rc[0]||{};
+ $('#rc-pets').innerHTML=P.map((p,i)=>`<button class="chip ${S.cur===i?'on':''}" data-act="pet" data-i="${i}">${i?'🐶':AV()} ${p}</button>`).join('');
+ $('#rc-metrics').innerHTML=`<div class="metric"><b>${l.w??'—'} kg</b><small>体重</small></div><div class="metric"><b>${l.temp??'—'} ℃</b><small>体温</small></div><div class="metric"><b>${l.app??'—'}</b><small>食欲</small></div><div class="metric"><b>${l.act??'—'}</b><small>活动/遛弯</small></div><button class="metric" data-act="note"><b>📝</b><small>饮食与状态笔记</small></button>`;
+ $('#rc-meds').innerHTML=S.meds.map((m,i)=>`<div class="med"><div><b>${m.n}</b><div class="muted">${m.d} · ${m.t}</div></div><div>${m.s?`<span class="st">${m.s}</span>`:`<button class="sm" data-act="med" data-i="${i}" data-s="已喂">已喂</button> <button class="sm" data-act="med" data-i="${i}" data-s="跳过">跳过</button>`}</div></div>`).join('');
+ $('#rc-medlog').innerHTML=S.medLog.length?S.medLog.map(x=>`<div>${x}</div>`).join(''):'暂无';
+ const C=[['12 月 6 日 15:00','复诊','肠胃复查'],['12 月 20 日','疫苗','年度加强针'],['12 月 10 日','美容','洗护'],['每日 08:00 / 20:00','用药','益生菌、调理药'],['每周','营养','换粮比例检查'],['每日','日常','遛弯与梳毛'],['12 月 8 日','就诊','皮肤复查（示例）']];
+ $('#rc-cal').innerHTML=C.map(c=>`<div class="cal"><em>${c[1]}</em><div><b>${c[2]}</b><div class="muted">${c[0]}</div></div></div>`).join('');
+ $('#rc-tl').innerHTML=rc.map(r=>`<div class="it"><b>${fmt(r)}</b><div>体重 ${r.w??'—'}kg · 食欲 ${r.app} · 便便 ${r.stool} · ${r.act}</div><small>${r.note||''}</small></div>`).join('')}
+function quickLog(){const t=$('#ql').value.trim();if(!t){toast('请先输入一条记录');return}
+ const m=t.match(/(\d+)\s*分钟/),w=t.match(/(\d+(?:\.\d+)?)\s*(kg|公斤|斤)/i);
+ const app=/吃得少|没胃口|不吃|食欲.{0,2}(差|降|减)/.test(t)?'减少':/吃得多|胃口好/.test(t)?'偏多':/吃/.test(t)?'正常':'—';
+ const st=/软便|拉稀|腹泻/.test(t)?'软便/腹泻':/便秘/.test(t)?'便秘':/便|拉|粑/.test(t)?'正常':'—';
+ const last=S.rec[S.cur][0]||{};let wt=w?parseFloat(w[1])/(w[2]==='斤'?2:1):last.w;
+ S.rec[S.cur].unshift({ts:Date.now(),w:wt,temp:last.temp||38.5,app,stool:st,act:m?`遛弯 ${m[1]} 分钟`:'—',note:t});$('#ql').value='';renderRecord();toast('已生成一条日记条目');
+ const f=$('#ql-follow');
+ if(st==='—')f.innerHTML=`<div class="warn">还缺少便便情况，要补充吗？<div style="margin-top:6px">${['正常','软便','今天还没排'].map(x=>`<button class="chip" data-act="fixStool" data-v="${x}">${x}</button>`).join('')}</div></div>`;
+ else if(!w)f.innerHTML=`<div class="warn">还缺少今日体重，要补充吗？<div style="margin-top:6px"><button class="chip" data-act="focusW">去填体重</button><button class="chip" data-act="clearFollow">稍后再说</button></div></div>`;else f.innerHTML=''}
+function manualSave(){const w=parseFloat($('#f-w').value),t=parseFloat($('#f-t').value);if(!w||!t){toast('请填写体重和体温');return}
+ S.rec[S.cur].unshift({ts:Date.now(),w,temp:t,app:$('#f-a').value.replace('食欲',''),stool:$('#f-s').value.replace('便便',''),act:'—',note:'手动记录'});
+ $('#f-w').value=$('#f-t').value='';renderRecord();toast('记录已保存')}
+
+/* ===================== #collar ===================== */
+function renderCollar(){$('#co-rings').innerHTML=ring(72,'#7FB77E',130,'72%','今日活动')+ring(85,'#4E8D5A',130,'85%','昨夜睡眠')}
+
+/* ===================== #mine ===================== */
+function renderMine(){$('#mi-av').textContent=AV();
+ $('#mi-info').innerHTML=`<h3>${S.pet.name}</h3><div class="muted">${S.pet.type==='dog'?'狗':'猫'} · ${S.pet.age} 岁 · ${S.pet.weight} kg</div><div class="muted">疫苗：${S.pet.vac}</div>`;
+ $('#mi-plans').innerHTML=plansHTML()}
+function plansHTML(){return `<div class="plans"><div class="plan"><b>免费版 0 元</b><span class="muted">基础自查与档案</span></div><div class="plan"><b>Plus 39 元/月</b><span class="muted">299 元/年</span></div><div class="plan"><b>家庭版 59 元/月</b><span class="muted">多宠物共享</span></div><div class="plan"><b>单次视频 59 元</b><span class="muted">15 分钟</span></div><div class="plan"><b>项圈 399 元</b><span class="muted">含一年 Plus</span></div><div class="plan"><b>捆绑 499 元/年</b><span class="muted">项圈 + 服务</span></div></div><p class="disc">价格仅为静态展示，不产生真实支付。</p>`}
+
+/* ===================== 动作表 Actions（Mock，无真实请求） ===================== */
+const photoSheet=(t)=>sheet(t,`<p class="muted">上传为占位流程，不会上传任何文件。</p><button class="btn block" style="margin:12px 0 8px" data-act="fakePhoto">选择照片（模拟）</button><button class="btn sec block" data-act="closeSheet">取消</button>`);
+const ACT={
+ finishOnb(){const n=$('#ob-name').value.trim(),a=$('#ob-age').value,w=$('#ob-w').value,v=$('#ob-vac').value;
+  if(!n||!a||!w||!v){toast('请补全名字、年龄、体重和疫苗情况');return}
+  S.pet={type:S.type,name:n,age:a,weight:w,vac:v};seed();show('home')},
+ menu(){sheet('菜单',`<button class="li" data-go="home">🏠 首页</button><button class="li" data-go="record">📒 档案</button><button class="li" data-go="collar">📿 项圈</button><button class="li" data-go="service">🩺 兽医服务</button><button class="li" data-go="mine">🙂 我的</button>`)},
+ agent(){sheet('智能体',`<p>PetKeep 助手可提供症状自查、健康记录整理和就医建议（模拟）。</p><p class="muted">真人兽医与 AI 角色分开展示。</p>`)},
+ more(){sheet('更多',`<button class="li" data-toast="分享：占位">分享</button><button class="li" data-toast="帮助与反馈：占位">帮助与反馈</button><button class="li" data-act="disc">免责说明</button>`)},
+ moreRem(){S.remOpen=!S.remOpen;renderHome()},
+ tick(t){const i=+t.dataset.i,l=S.rem.concat(S.remMore);l[i].d=t.checked;t.closest('.rem').classList.toggle('done',t.checked)},
+ photo(){photoSheet('拍照自查')},photoReport(){photoSheet('拍报告')},
+ fakePhoto(){closeSheet();if(['home','chat'].includes(document.body.dataset.v))askChat('拍照上传：皮肤瘙痒、局部红肿','📷 已上传一张患处照片（模拟）');else toast('已添加示例文件（模拟）')},
+ voice(){toast('语音输入为模拟，未调用麦克风')},
+ plus(){sheet('添加',`<button class="li" data-act="photo">📷 拍照</button><button class="li" data-toast="相册选择：模拟">🖼️ 相册</button><button class="li" data-toast="文件选择：模拟">📎 文件</button>`)},
+ send:sendDock,
+ medsGo(){show('record');setTimeout(()=>$('#meds').scrollIntoView({behavior:'smooth'}),50)},
+ followup(){addMsg(`<div class="msg"><div class="ai"><div class="who">PetKeep 助手 · 模拟回复</div><div class="ai-b"><p>想进一步了解 ${S.pet.name} 的情况：症状从什么时候开始？进食、饮水和精神有变化吗？</p><div class="fu"><button data-q="从今天早上开始，精神还可以">从今天早上开始，精神还可以</button><button data-q="已经持续两天，食欲下降">已经持续两天，食欲下降</button></div><div class="disc">AI 输出仅为健康参考，不等于医疗诊断。</div></div></div></div>`)},
+ goal(){S.rem.unshift({t:'🎯 养护小目标：未来 3 天每天记录一次进食与排便',d:false});toast('已加入首页提醒')},
+ pick(t){S.ans[+t.dataset.i]=+t.dataset.j;$$(`[data-act=pick][data-i="${t.dataset.i}"]`).forEach(b=>b.classList.toggle('on',b===t));updProg()},
+ submitCheck(){const n=12-Object.keys(S.ans).length;if(n){toast(`还有 ${n} 题未完成`);return}S.risk=riskAns(S.ans);show('result')},
+ remind(t){S.remind24=t.checked;toast(t.checked?'已开启 24 小时后回访提醒（模拟）':'已关闭回访提醒')},
+ pet(t){S.cur=+t.dataset.i;renderRecord()},
+ quickLog,manualSave,note(){sheet('饮食与状态笔记','<textarea style="width:100%;height:100px;border:1px solid var(--ln);border-radius:12px;padding:10px" placeholder="记录今天的饮食与状态"></textarea><button class="btn block" style="margin-top:10px" data-act="closeSheet" data-toast="笔记已保存（模拟）">保存</button>')},
+ fixStool(t){S.rec[S.cur][0].stool=t.dataset.v;$('#ql-follow').innerHTML='';renderRecord();toast('已补充便便情况')},
+ focusW(){$('#f-w').focus();$('#ql-follow').innerHTML=''},clearFollow(){$('#ql-follow').innerHTML=''},
+ med(t){const m=S.meds[+t.dataset.i];m.s=t.dataset.s;S.medLog.unshift(`刚刚 · ${m.n} ${m.d} · ${t.dataset.s}`);renderRecord()},
+ up(t){toast(`${t.dataset.n}：上传为占位，不产生真实请求`)},
+ report(){const rc=S.rec[S.cur].slice(0,3);sheet('给兽医的健康报告（预览占位）',`<p><b>${S.cur?'麦芽（示例）':S.pet.name}</b> · ${S.pet.type==='dog'?'狗':'猫'} · ${S.pet.age} 岁 · 疫苗：${S.pet.vac}</p><h4>近期记录</h4>${rc.map(r=>`<p class="muted">${fmt(r)}：体重 ${r.w}kg，体温 ${r.temp}℃，食欲${r.app}，便便${r.stool}</p>`).join('')}<p class="disc">本报告由示例数据生成，仅为健康参考，不等于医疗诊断。</p><button class="btn block" style="margin-top:10px" data-act="closeSheet" data-toast="报告已生成（模拟，未发送）">保存报告</button>`)},
+ syncCollar(){S.rec[0].unshift({ts:Date.now(),w:S.rec[0][0].w,temp:38.6,app:'—',stool:'—',act:'活动量 72%',note:'项圈同步：体温 38.6℃，心率参考 112 次/分，睡眠 85%'});toast('已同步到健康档案（模拟）');show('record')},
+ plans(){sheet('套餐价格',plansHTML())},
+ privacy(){sheet('隐私与数据',`<p class="muted">所有数据为本地示例数据。</p><button class="btn sec block" style="margin:10px 0" data-toast="导出记录：模拟，未生成文件">导出记录</button><button class="btn red block" data-act="del">删除记录</button>`)},
+ del(){S.rec=[[],[]];S.medLog=[];closeSheet();toast('示例记录已清空（模拟）')},
+ disc(){sheet('免责说明','<p>PetKeep 的 AI 输出仅为健康参考，不等于医疗诊断。</p><p>线上咨询不替代急诊与持证兽医面诊。出现呼吸困难、便血、无法站立等情况，请立刻联系急诊。</p>')},
+ settings(){sheet('设置','<p class="muted">通知、语言、账号：占位，MVP 暂未开放。</p>')},
+ closeSheet
+};
+
+/* ===================== 事件委托 Events ===================== */
+document.addEventListener('click',e=>{
+ if(e.target.id==='sheet'){closeSheet();return}
+ const t=e.target.closest('[data-go],[data-act],[data-q],[data-fill],[data-toast],#ob-type button');if(!t)return;
+ if(t.closest('#ob-type')){$$('#ob-type button').forEach(b=>b.classList.toggle('on',b===t));S.type=t.dataset.t;return}
+ if(t.dataset.fill){$('#q-in').value=t.dataset.fill;$('#q-in').focus();return}
+ const inSheet=!!t.closest('#sheet');
+ if(t.dataset.toast)toast(t.dataset.toast);
+ if(t.dataset.q)askChat(t.dataset.q,null,true);
+ if(t.dataset.act&&t.dataset.act!=='tick')ACT[t.dataset.act]?.(t);
+ if(inSheet&&t.dataset.act!=='photo'&&t.dataset.act!=='fakePhoto'&&t.dataset.act!=='report'&&t.dataset.act!=='note')closeSheet();
+ if(t.dataset.go)show(t.dataset.go)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.act==='tick')ACT.tick(t);if(t.dataset.act==='remind')ACT.remind(t)});
+$('#q-in').addEventListener('keydown',e=>{if(e.key==='Enter')sendDock()});
+$('#ql').addEventListener('keydown',e=>{if(e.key==='Enter')quickLog()});
+
+/* ===================== 启动 Boot：开屏 2.6 秒自动进入引导页 ===================== */
+let entered=false;function enter(){if(entered)return;entered=true;show('onboarding')}
+$('#splash').addEventListener('click',enter);setTimeout(enter,2600);
+</script>
+
+<!--
+===================== 测试任务映射 Test Tasks =====================
+1. 理解度（5 秒测试：说出产品是做什么的、面向谁）
+   模块：#splash、#onboarding、#home（问候区、四张快捷功能卡、健康主卡片）
+2. 完成时长（从首页完成一次症状自查并看到风险结果）
+   模块：#home 快捷功能卡「AI 诊室」→ #check（12 题）→ #result；或 #chat 症状 chip + 对话
+3. 决策一致性（看到绿 / 黄 / 红结果后，受试者选择的下一步与系统建议是否一致）
+   模块：#result（三档配色、下一步动作、急诊电话）、#chat（就医提醒分段与风险标签）、#service（预约兽医咨询）
+4. 档案记录（用一句话完成一次记录；手动记录一次；勾选用药）
+   模块：#record（快速记录、手动记录、用药计划、历史时间线）、#collar「同步数据到健康档案」
+5. 付费意愿（看完套餐后的购买倾向与价格接受度）
+   模块：#mine 套餐区、#service「查看套餐价格」、#home 兽医服务卡「免费模拟」标识、#collar 项圈套餐信息
+-->
+</body>
+</html>
